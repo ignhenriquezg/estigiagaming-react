@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { obtenerUsuarios, guardarUsuarioSesion } from "../../data/datosEstigia";
+import { loginAPI, esAdministrador, esVendedor } from "../../data/datosEstigia";
 
 export default function IniciarSesionPage() {
   const router = useRouter();
@@ -11,10 +11,12 @@ export default function IniciarSesionPage() {
   const [clave, setClave] = useState("");
   const [errorCorreo, setErrorCorreo] = useState("");
   const [errorClave, setErrorClave] = useState("");
+  const [errorGeneral, setErrorGeneral] = useState("");
 
-  function validarLogin() {
+  async function validarLogin() {
     setErrorCorreo("");
     setErrorClave("");
+    setErrorGeneral("");
 
     let valido = true;
     let correoLimpio = correo.trim().toLowerCase();
@@ -38,32 +40,19 @@ export default function IniciarSesionPage() {
     }
 
     if (valido) {
-      let listaUsuarios = obtenerUsuarios();
-      let usuarioEncontrado = null;
+      try {
+        const respuesta = await loginAPI(correoLimpio, claveLimpia);
+        const user = respuesta.usuario;
+        alert(`Bienvenido ${user.nombre} (${user.rol}).`);
 
-      listaUsuarios.forEach(u => {
-        if (u.correo.toLowerCase() === correoLimpio && u.clave === claveLimpia) {
-          usuarioEncontrado = u;
+        if (esAdministrador(user) || esVendedor(user)) {
+          router.push("/admin");
+        } else {
+          router.push("/");
         }
-      });
-
-      if (usuarioEncontrado) {
-        guardarUsuarioSesion(usuarioEncontrado);
-      } else {
-        guardarUsuarioSesion({
-          run: "190000001",
-          nombre: correoLimpio.split("@")[0],
-          apellidos: "",
-          correo: correoLimpio,
-          rol: "Administrador",
-          region: "Metropolitana",
-          comuna: "Santiago",
-          direccion: "Av. Principal 100"
-        });
+      } catch (err: any) {
+        setErrorGeneral(err.message || "Correo o contraseña incorrectos.");
       }
-
-      alert("Acceso concedido al sistema.");
-      router.push("/admin");
     }
   }
 
@@ -73,6 +62,9 @@ export default function IniciarSesionPage() {
         <div className="col-md-5">
           <div className="tarjeta-caja p-4">
             <h1 className="h4 fw-bold text-white mb-3 text-center">Iniciar Sesión</h1>
+            {errorGeneral !== "" && (
+              <div className="alert alert-danger py-2 small text-center">{errorGeneral}</div>
+            )}
             <form>
               <div className="mb-3">
                 <label className="form-label text-white small fw-bold">Correo electrónico:</label>

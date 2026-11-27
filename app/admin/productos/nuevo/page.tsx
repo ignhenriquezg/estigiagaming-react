@@ -1,12 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { crearProductoCRUD } from "../../../../data/datosEstigia";
+import {
+  crearProductoCRUD,
+  obtenerCategoriasAPI,
+  obtenerCategorias,
+  obtenerUsuarioSesion,
+  esAdministrador,
+  esVendedor
+} from "../../../../data/datosEstigia";
 
 export default function AdminNuevoProductoPage() {
   const router = useRouter();
+  const [categorias, setCategorias] = useState([]);
   const [codigo, setCodigo] = useState("");
   const [nombre, setNombre] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -20,7 +28,18 @@ export default function AdminNuevoProductoPage() {
   const [errorPrecio, setErrorPrecio] = useState("");
   const [errorStock, setErrorStock] = useState("");
 
-  function guardarProducto() {
+  useEffect(() => {
+    const sesion = obtenerUsuarioSesion();
+    if (!sesion || !esAdministrador(sesion)) {
+      router.push(sesion && esVendedor(sesion) ? "/admin" : "/");
+      return;
+    }
+    obtenerCategoriasAPI()
+      .then(setCategorias)
+      .catch(() => setCategorias(obtenerCategorias()));
+  }, [router]);
+
+  async function guardarProducto() {
     setErrorCodigo("");
     setErrorNombre("");
     setErrorCategoria("");
@@ -53,20 +72,24 @@ export default function AdminNuevoProductoPage() {
     }
 
     if (correcto) {
-      crearProductoCRUD({
-        codigo: codigoLimpio,
-        nombre: nombreLimpio,
-        categoria: categoria,
-        precio: parseInt(precio),
-        precioOferta: parseInt(precio),
-        enOferta: false,
-        stock: parseInt(stock),
-        stockCritico: 5,
-        imagen: "/imagenes/producto-1.jpg",
-        descripcion: descripcion.trim() || "Componente gamer de alto rendimiento."
-      });
-      alert("¡Producto " + nombreLimpio + " guardado con éxito!");
-      router.push("/admin/productos");
+      try {
+        await crearProductoCRUD({
+          codigo: codigoLimpio,
+          nombre: nombreLimpio,
+          categoria: categoria,
+          precio: parseInt(precio),
+          precioOferta: parseInt(precio),
+          enOferta: false,
+          stock: parseInt(stock),
+          stockCritico: 5,
+          imagen: "/imagenes/producto-1.jpg",
+          descripcion: descripcion.trim() || "Componente gamer de alto rendimiento."
+        });
+        alert("¡Producto " + nombreLimpio + " guardado con éxito en MySQL!");
+        router.push("/admin/productos");
+      } catch (err: any) {
+        alert(err.message || "Error al guardar el producto.");
+      }
     }
   }
 
@@ -119,10 +142,11 @@ export default function AdminNuevoProductoPage() {
                   onChange={e => setCategoria(e.target.value)}
                 >
                   <option value="">-- Seleccionar categoría --</option>
-                  <option value="Periféricos">Periféricos</option>
-                  <option value="Monitores">Monitores</option>
-                  <option value="Componentes">Componentes</option>
-                  <option value="Audio">Audio</option>
+                  {categorias.map((cat: any) => (
+                    <option key={cat.id} value={cat.nombre}>
+                      {cat.nombre}
+                    </option>
+                  ))}
                 </select>
                 <span className="mensaje-error">{errorCategoria}</span>
               </div>

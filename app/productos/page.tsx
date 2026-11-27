@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import ProductCard from "../../components/ProductCard";
-import { obtenerProductos, agregarAlCarritoCRUD } from "../../data/datosEstigia";
+import { obtenerProductosAPI, obtenerProductos, agregarAlCarritoCRUD } from "../../data/datosEstigia";
 
 function SearchBar({ onlyInStock, onOnlyInStockChange, filterText, onFilterTextChange }) {
   return (
@@ -37,16 +37,9 @@ export default function ProductosPage() {
   const [onlyInStock, setOnlyInStock] = useState(false);
 
   useEffect(() => {
-    const cargarDatos = async () => {
-      try {
-        const respuesta = await fetch("http://localhost:4000/productos");
-        const datos = await respuesta.json();
-        setProducts(datos);
-      } catch (error) {
-        setProducts(obtenerProductos());
-      }
-    };
-    cargarDatos();
+    obtenerProductosAPI()
+      .then(datos => setProducts(datos))
+      .catch(() => setProducts(obtenerProductos()));
   }, []);
 
   function agregar(producto) {

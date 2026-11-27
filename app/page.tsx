@@ -3,13 +3,15 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import ProductCard from "../components/ProductCard";
-import { obtenerProductos, agregarAlCarritoCRUD } from "../data/datosEstigia";
+import { obtenerProductosAPI, obtenerProductos, agregarAlCarritoCRUD } from "../data/datosEstigia";
 
 export default function Home() {
   const [productos, setProductos] = useState([]);
 
   useEffect(() => {
-    setProductos(obtenerProductos());
+    obtenerProductosAPI()
+      .then(data => setProductos(data))
+      .catch(() => setProductos(obtenerProductos()));
   }, []);
 
   function sumarCarrito(producto) {

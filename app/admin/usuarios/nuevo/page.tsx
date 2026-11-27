@@ -1,22 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { crearUsuarioCRUD } from "../../../../data/datosEstigia";
+import {
+  crearUsuarioCRUD,
+  obtenerUsuarioSesion,
+  esAdministrador,
+  esVendedor
+} from "../../../../data/datosEstigia";
 
 export default function AdminNuevoUsuarioPage() {
   const router = useRouter();
   const [run, setRun] = useState("");
   const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
-  const [rol, setRol] = useState("Cliente");
+  const [rol, setRol] = useState("CLIENTE");
 
   const [errorRun, setErrorRun] = useState("");
   const [errorNombre, setErrorNombre] = useState("");
   const [errorCorreo, setErrorCorreo] = useState("");
 
-  function guardarUsuarioAdmin() {
+  useEffect(() => {
+    const sesion = obtenerUsuarioSesion();
+    if (!sesion || !esAdministrador(sesion)) {
+      router.push(sesion && esVendedor(sesion) ? "/admin" : "/");
+    }
+  }, [router]);
+
+  async function guardarUsuarioAdmin() {
     setErrorRun("");
     setErrorNombre("");
     setErrorCorreo("");
@@ -58,19 +70,23 @@ export default function AdminNuevoUsuarioPage() {
     }
 
     if (correcto) {
-      crearUsuarioCRUD({
-        run: runLimpio,
-        nombre: nombreLimpio,
-        apellidos: "",
-        correo: correoLimpio,
-        clave: "1234",
-        rol: rol,
-        region: "Metropolitana",
-        comuna: "Santiago",
-        direccion: "Registrado por administrador"
-      });
-      alert("¡Usuario " + nombreLimpio + " (" + rol + ") creado con éxito!");
-      router.push("/admin/usuarios");
+      try {
+        await crearUsuarioCRUD({
+          run: runLimpio,
+          nombre: nombreLimpio,
+          apellidos: "",
+          correo: correoLimpio,
+          clave: "1234",
+          rol: rol,
+          region: "Metropolitana",
+          comuna: "Santiago",
+          direccion: "Registrado por administrador"
+        });
+        alert("¡Usuario " + nombreLimpio + " (" + rol + ") creado con éxito!");
+        router.push("/admin/usuarios");
+      } catch (err: any) {
+        alert(err.message || "Error al crear usuario.");
+      }
     }
   }
 
@@ -133,9 +149,9 @@ export default function AdminNuevoUsuarioPage() {
                   value={rol}
                   onChange={e => setRol(e.target.value)}
                 >
-                  <option value="Cliente">Cliente</option>
-                  <option value="Vendedor">Vendedor</option>
-                  <option value="Administrador">Administrador</option>
+                  <option value="CLIENTE">Cliente</option>
+                  <option value="VENDEDOR">Vendedor</option>
+                  <option value="ADMINISTRADOR">Administrador</option>
                 </select>
               </div>
 

@@ -2,11 +2,14 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   obtenerCarrito,
   calcularTotal,
   obtenerUsuarioSesion,
-  guardarUsuarioSesion
+  guardarUsuarioSesion,
+  esAdministrador,
+  esVendedor
 } from "../data/datosEstigia";
 
 let tema_musical = {
@@ -45,6 +48,7 @@ let tema_musical = {
 };
 
 export default function NavbarEstigia() {
+  const router = useRouter();
   const [cantidad, setCantidad] = useState(0);
   const [total, setTotal] = useState(0);
   const [usuario, setUsuario] = useState(null);
@@ -87,6 +91,7 @@ export default function NavbarEstigia() {
   function salirSesion() {
     guardarUsuarioSesion(null);
     setUsuario(null);
+    router.push("/");
   }
 
   return (
@@ -119,9 +124,17 @@ export default function NavbarEstigia() {
 
               {usuario ? (
                 <div className="d-flex align-items-center gap-2">
-                  <span className="text-warning small fw-bold">{usuario.nombre}</span>
-                  <Link href="/admin" className="btn btn-sm btn-outline-warning">Panel Admin</Link>
-                  <button type="button" className="btn btn-sm btn-outline-danger" onClick={salirSesion}>Salir</button>
+                  <span className="text-warning small fw-bold">
+                    {usuario.nombre} ({usuario.rol})
+                  </span>
+                  {(esAdministrador(usuario) || esVendedor(usuario)) && (
+                    <Link href="/admin" className="btn btn-sm btn-outline-warning">
+                      {esVendedor(usuario) ? "Panel Vendedor" : "Panel Admin"}
+                    </Link>
+                  )}
+                  <button type="button" className="btn btn-sm btn-outline-danger" onClick={salirSesion}>
+                    Salir
+                  </button>
                 </div>
               ) : (
                 <>

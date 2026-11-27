@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { crearUsuarioCRUD, obtenerComunasPorRegion } from "../../data/datosEstigia";
+import { registerAPI, obtenerComunasPorRegion } from "../../data/datosEstigia";
 
 export default function RegistroPage() {
   const router = useRouter();
@@ -119,19 +119,24 @@ export default function RegistroPage() {
     }
 
     if (correcto) {
-      crearUsuarioCRUD({
+      registerAPI({
         run: runLimpio,
         nombre: nombreLimpio,
         apellidos: apellidosLimpio,
         correo: correoLimpio,
         clave: claveLimpia,
-        rol: "Cliente",
+        rol: "CLIENTE",
         region: region,
         comuna: comuna,
         direccion: direccionLimpia
-      });
-      alert("¡Cuenta registrada con éxito! Ahora puedes iniciar sesión.");
-      router.push("/iniciar-sesion");
+      })
+        .then(() => {
+          alert("¡Cuenta registrada con éxito en la base de datos! Ahora puedes iniciar sesión.");
+          router.push("/iniciar-sesion");
+        })
+        .catch(err => {
+          alert(err.message);
+        });
     }
   }
 

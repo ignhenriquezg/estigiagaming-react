@@ -2,40 +2,58 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  obtenerCategorias,
+  obtenerCategoriasAPI,
   crearCategoriaCRUD,
-  eliminarCategoriaCRUD
+  eliminarCategoriaCRUD,
+  obtenerUsuarioSesion,
+  esAdministrador,
+  esVendedor
 } from "../../../data/datosEstigia";
 
 export default function AdminCategoriasPage() {
+  const router = useRouter();
   const [categorias, setCategorias] = useState([]);
   const [nombre, setNombre] = useState("");
   const [descripcion, setDescripcion] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setCategorias(obtenerCategorias());
-  }, []);
+    const sesion = obtenerUsuarioSesion();
+    if (!sesion || !esAdministrador(sesion)) {
+      router.push(sesion && esVendedor(sesion) ? "/admin" : "/");
+      return;
+    }
+    obtenerCategoriasAPI().then(setCategorias).catch(() => {});
+  }, [router]);
 
-  function guardarCategoria() {
+  async function guardarCategoria() {
     setError("");
     if (nombre.trim() === "") {
       setError("El nombre de la categoría es obligatorio.");
       return;
     }
-    let nuevaLista = crearCategoriaCRUD({
-      nombre: nombre.trim(),
-      descripcion: descripcion.trim() || "Categoría de hardware gamer."
-    });
-    setCategorias(nuevaLista);
-    setNombre("");
-    setDescripcion("");
+    try {
+      let nuevaLista = await crearCategoriaCRUD({
+        nombre: nombre.trim(),
+        descripcion: descripcion.trim() || "Categoría de hardware gamer."
+      });
+      setCategorias(nuevaLista);
+      setNombre("");
+      setDescripcion("");
+    } catch (err: any) {
+      setError(err.message || "Error al guardar categoría.");
+    }
   }
 
-  function borrarCategoria(id) {
-    let nuevaLista = eliminarCategoriaCRUD(id);
-    setCategorias(nuevaLista);
+  async function borrarCategoria(id) {
+    try {
+      let nuevaLista = await eliminarCategoriaCRUD(id);
+      setCategorias(nuevaLista);
+    } catch (err: any) {
+      alert(err.message || "No se pudo eliminar (puede tener productos asociados).");
+    }
   }
 
   let filas = [];

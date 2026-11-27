@@ -2,15 +2,27 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { obtenerOrdenes } from "../../../data/datosEstigia";
+import { useRouter } from "next/navigation";
+import {
+  obtenerOrdenesAPI,
+  obtenerUsuarioSesion,
+  esAdministrador,
+  esVendedor
+} from "../../../data/datosEstigia";
 
 export default function AdminBoletasPage() {
+  const router = useRouter();
   const [ordenes, setOrdenes] = useState([]);
   const [boletaSeleccionada, setBoletaSeleccionada] = useState(null);
 
   useEffect(() => {
-    setOrdenes(obtenerOrdenes());
-  }, []);
+    const sesion = obtenerUsuarioSesion();
+    if (!sesion || (!esAdministrador(sesion) && !esVendedor(sesion))) {
+      router.push("/");
+      return;
+    }
+    obtenerOrdenesAPI().then(setOrdenes).catch(() => {});
+  }, [router]);
 
   let filas = [];
   ordenes.forEach(ord => {

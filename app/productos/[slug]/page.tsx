@@ -6,8 +6,14 @@ export default async function ProductoConId(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await params;
-  const response = await fetch("http://localhost:4000/productos/" + slug);
+  const response = await fetch("http://localhost:8080/api/v1/productos/" + slug, {
+    cache: "no-store"
+  });
   const product = await response.json();
+  const nombreCategoria =
+    typeof product.categoria === "object" && product.categoria !== null
+      ? product.categoria.nombre
+      : product.categoria;
 
   return (
     <main className="container py-5">
@@ -17,7 +23,7 @@ export default async function ProductoConId(
             <img src={product.imagen} alt={product.nombre} className="img-fluid" />
           </div>
           <div className="col-md-7">
-            <span className="badge bg-secondary mb-2">{product.categoria}</span>
+            <span className="badge bg-secondary mb-2">{nombreCategoria}</span>
             <h1 className="h3 text-white fw-bold">{product.nombre}</h1>
             <p className="text-secondary">{product.descripcion}</p>
             <p className="precio-dorado">${product.precio}</p>

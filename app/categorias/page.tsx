@@ -3,6 +3,8 @@
 import { useState, useEffect } from "react";
 import ProductCard from "../../components/ProductCard";
 import {
+  obtenerProductosAPI,
+  obtenerCategoriasAPI,
   obtenerProductos,
   obtenerCategorias,
   agregarAlCarritoCRUD
@@ -14,8 +16,13 @@ export default function CategoriasPage() {
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState("Periféricos");
 
   useEffect(() => {
-    setProductos(obtenerProductos());
-    setCategorias(obtenerCategorias());
+    obtenerProductosAPI()
+      .then(data => setProductos(data))
+      .catch(() => setProductos(obtenerProductos()));
+
+    obtenerCategoriasAPI()
+      .then(data => setCategorias(data))
+      .catch(() => setCategorias(obtenerCategorias()));
   }, []);
 
   function agregar(producto) {

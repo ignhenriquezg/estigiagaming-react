@@ -2,32 +2,50 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { obtenerUsuarios, eliminarUsuarioCRUD } from "../../../data/datosEstigia";
+import { useRouter } from "next/navigation";
+import {
+  obtenerUsuariosAPI,
+  eliminarUsuarioCRUD,
+  obtenerUsuarioSesion,
+  esAdministrador,
+  esVendedor
+} from "../../../data/datosEstigia";
 
 export default function AdminUsuariosPage() {
+  const router = useRouter();
   const [usuarios, setUsuarios] = useState([]);
 
   useEffect(() => {
-    setUsuarios(obtenerUsuarios());
-  }, []);
+    const sesion = obtenerUsuarioSesion();
+    if (!sesion || !esAdministrador(sesion)) {
+      router.push(sesion && esVendedor(sesion) ? "/admin" : "/");
+      return;
+    }
+    obtenerUsuariosAPI().then(setUsuarios).catch(() => {});
+  }, [router]);
 
-  function borrarUsuario(run) {
-    let nuevaLista = eliminarUsuarioCRUD(run);
-    setUsuarios(nuevaLista);
-    alert("Usuario eliminado");
+  async function borrarUsuario(id) {
+    try {
+      let nuevaLista = await eliminarUsuarioCRUD(id);
+      setUsuarios(nuevaLista);
+      alert("Usuario eliminado de la base de datos.");
+    } catch (err: any) {
+      alert(err.message || "Error al eliminar usuario.");
+    }
   }
 
   let filas = [];
   usuarios.forEach(u => {
+    let rolUpper = (u.rol || "").toUpperCase();
     let claseBadge = "badge bg-secondary";
-    if (u.rol === "Administrador") {
+    if (rolUpper.startsWith("ADMIN")) {
       claseBadge = "badge bg-danger";
-    } else if (u.rol === "Vendedor") {
+    } else if (rolUpper.startsWith("VEND")) {
       claseBadge = "badge bg-warning text-dark";
     }
 
     filas.push(
-      <tr key={u.run}>
+      <tr key={u.id || u.run}>
         <td>{u.run}</td>
         <td>{u.nombre} {u.apellidos}</td>
         <td>{u.correo}</td>
@@ -38,7 +56,7 @@ export default function AdminUsuariosPage() {
           <button
             type="button"
             className="btn btn-sm btn-outline-danger"
-            onClick={() => borrarUsuario(u.run)}
+            onClick={() => borrarUsuario(u.id)}
           >
             Eliminar
           </button>

@@ -7,7 +7,7 @@ import {
   calcularTotal,
   obtenerUsuarioSesion,
   obtenerComunasPorRegion,
-  guardarOrdenCompra,
+  guardarOrdenCompraAPI,
   vaciarCarritoCRUD
 } from "../../data/datosEstigia";
 
@@ -45,37 +45,42 @@ export default function CheckoutPage() {
     }
   }
 
-  function procesarPago(conError) {
+  async function procesarPago(conError) {
     if (nombre.trim() === "" || apellidos.trim() === "" || correo.trim() === "" || calle.trim() === "") {
       setMensajeError("Complete todos los campos obligatorios marcados con *.");
       return;
     }
 
-    let total = calcularTotal(carrito);
-    let nuevaOrden = {
-      id: String(Date.now()),
-      numero: "#20240705",
-      fecha: "2026-10-26",
-      nombre: nombre,
-      apellidos: apellidos,
-      correo: correo,
-      calle: calle,
-      departamento: departamento,
-      region: region,
-      comuna: comuna,
-      indicaciones: indicaciones,
-      items: carrito,
-      total: total,
-      estado: conError ? "Fallido" : "Pagado"
-    };
+    if (!obtenerUsuarioSesion()) {
+      alert("Debes iniciar sesión para finalizar tu compra.");
+      router.push("/iniciar-sesion");
+      return;
+    }
 
-    guardarOrdenCompra(nuevaOrden);
+    try {
+      await guardarOrdenCompraAPI(
+        {
+          nombre,
+          apellidos,
+          correo,
+          calle,
+          departamento,
+          region,
+          comuna,
+          indicaciones,
+          estado: conError ? "Fallido" : "Pagado"
+        },
+        carrito
+      );
 
-    if (conError) {
-      router.push("/pago-error");
-    } else {
-      vaciarCarritoCRUD();
-      router.push("/pago-exitoso");
+      if (conError) {
+        router.push("/pago-error");
+      } else {
+        vaciarCarritoCRUD();
+        router.push("/pago-exitoso");
+      }
+    } catch (err: any) {
+      setMensajeError(err.message || "Error al procesar la compra.");
     }
   }
 

@@ -2,13 +2,15 @@
 
 import { useState, useEffect } from "react";
 import ProductCard from "../../components/ProductCard";
-import { obtenerProductos, agregarAlCarritoCRUD } from "../../data/datosEstigia";
+import { obtenerProductosAPI, obtenerProductos, agregarAlCarritoCRUD } from "../../data/datosEstigia";
 
 export default function OfertasPage() {
   const [productos, setProductos] = useState([]);
 
   useEffect(() => {
-    setProductos(obtenerProductos());
+    obtenerProductosAPI()
+      .then(data => setProductos(data))
+      .catch(() => setProductos(obtenerProductos()));
   }, []);
 
   function agregar(producto) {
