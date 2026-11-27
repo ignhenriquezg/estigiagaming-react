@@ -2,23 +2,45 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { obtenerProductos, eliminarProductoCRUD } from "../../../data/datosEstigia";
+import { useRouter } from "next/navigation";
+import {
+  obtenerProductosAPI,
+  eliminarProductoCRUD,
+  obtenerUsuarioSesion,
+  esAdministrador,
+  esVendedor
+} from "../../../data/datosEstigia";
 
 export default function AdminProductosPage() {
-  const [productos, setProductos] = useState([]);
+  const router = useRouter();
+  const [usuario, setUsuario] = useState<any>(null);
+  const [productos, setProductos] = useState<any[]>([]);
   const [soloCriticos, setSoloCriticos] = useState(false);
 
   useEffect(() => {
-    setProductos(obtenerProductos());
-  }, []);
+    const sesion = obtenerUsuarioSesion();
+    if (!sesion || (!esAdministrador(sesion) && !esVendedor(sesion))) {
+      router.push("/");
+      return;
+    }
+    setUsuario(sesion);
+    obtenerProductosAPI().then(setProductos).catch(() => {});
+  }, [router]);
 
-  function borrarProducto(id) {
-    let nuevaLista = eliminarProductoCRUD(id);
-    setProductos(nuevaLista);
-    alert("Producto eliminado");
+  async function borrarProducto(id: any) {
+    try {
+      let nuevaLista = await eliminarProductoCRUD(id);
+      setProductos(nuevaLista);
+      alert("Producto eliminado de la base de datos.");
+    } catch (err: any) {
+      alert(err.message);
+    }
   }
 
-  let filas = [];
+  if (!usuario) return null;
+  const admin = esAdministrador(usuario);
+
+  let filas: any[] = [];
   productos.forEach(prod => {
     if (soloCriticos && prod.stock > prod.stockCritico) {
       return;
@@ -47,14 +69,19 @@ export default function AdminProductosPage() {
             <span className="badge bg-success">Normal</span>
           )}
         </td>
-        <td>
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-danger"
-            onClick={() => borrarProducto(prod.id)}
-          >
-            Eliminar
-          </button>
+        <td className="d-flex gap-2">
+          <Link href={"/productos/" + prod.id} className="btn btn-sm btn-outline-light">
+            Detalle
+          </Link>
+          {admin && (
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-danger"
+              onClick={() => borrarProducto(prod.id)}
+            >
+              Eliminar
+            </button>
+          )}
         </td>
       </tr>
     );
@@ -72,9 +99,11 @@ export default function AdminProductosPage() {
           >
             {soloCriticos ? "Ver todos los productos" : "Ver solo Stock Crítico"}
           </button>
-          <Link href="/admin/productos/nuevo" className="boton-dorado">
-            + Agregar producto
-          </Link>
+          {admin && (
+            <Link href="/admin/productos/nuevo" className="boton-dorado">
+              + Agregar producto
+            </Link>
+          )}
           <Link href="/admin" className="btn btn-sm btn-outline-light align-self-center">
             Volver al panel
           </Link>
